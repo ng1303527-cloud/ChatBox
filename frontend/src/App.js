@@ -63,7 +63,9 @@ const router = createBrowserRouter([
     path:'*',
     element:<NotFoundPage></NotFoundPage>
   }
-]);
+], {
+  basename: new URL(process.env.PUBLIC_URL || '/', window.location.origin).pathname,
+});
 function App() {
   return (<RouterProvider router={router} />);
 }

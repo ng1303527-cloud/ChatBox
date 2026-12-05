@@ -111,6 +111,12 @@ Welcome to Chatbox, your go-to platform for effortless and engaging conversation
 
 The illustration above showcases a conversation between two separate tabs opened in Chrome, simulating two seperate accounts chatting with each other. It demonstrates the transmission of messages along with the typing effect."
 
+## GitHub Pages
+
+After Pages is enabled, the frontend will be deployed by the `Deploy frontend to GitHub Pages` workflow when changes are pushed to `main`. In repository settings, set **Build and deployment** source to **GitHub Actions**. The published site will be available at https://ng1303527-cloud.github.io/ChatBox/.
+
+For API and socket functionality, add the repository Actions secrets `REACT_APP_API_URL` and `REACT_APP_SOCKET_URL` with the deployed backend URLs.
+
 ## Tech stack
 
 <a id="frontend"> </a>
