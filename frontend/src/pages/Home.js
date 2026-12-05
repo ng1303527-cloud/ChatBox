@@ -10,37 +10,61 @@ export default function Home() {
 
   const navigate=useNavigate();
   const [isLoading,setIsLoading]=useState(true);
+  const [authCheckError,setAuthCheckError]=useState('');
 
   useEffect(()=>{
-    
-    const checkIfLoggedIn=async()=>{
-      const cookie=localStorage.getItem('jwt');
-      const response=await fetch(`${process.env.REACT_APP_API_URL}/api/v1/users/protect`,{
-      method:'post',
-      headers:{
-        'Content-type':'application/json',
-        'Authorization':`Bearer ${cookie}`
-      }
-    })
-  
-    const data=await response.json();
-    if(data.status==='success')
-    {
-     navigate('/home/message',{replace:true})
-    }
-    else{
-      setIsLoading(false);
-    }
+    let isCurrent = true;
 
-  }
-    checkIfLoggedIn()
-  },[navigate])
+    const checkIfLoggedIn=async()=>{
+      const apiUrl = process.env.REACT_APP_API_URL;
+      if (!apiUrl) {
+        setAuthCheckError('Sign-in and chat are unavailable because the backend API is not configured.');
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        const cookie=localStorage.getItem('jwt');
+        const response=await fetch(`${apiUrl}/api/v1/users/protect`,{
+          method:'post',
+          headers:{
+            'Content-type':'application/json',
+            'Authorization':`Bearer ${cookie}`
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error(`Session check failed with HTTP ${response.status}`);
+        }
+
+        const data=await response.json();
+        if (isCurrent && data.status==='success') {
+          navigate('/home/message',{replace:true});
+        }
+      } catch (error) {
+        console.error('Unable to check the current sign-in status.', error);
+        if (isCurrent) {
+          setAuthCheckError('Could not connect to the backend. You can still browse the public home page.');
+        }
+      } finally {
+        if (isCurrent) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    checkIfLoggedIn();
+    return () => {
+      isCurrent = false;
+    };
+  },[navigate]);
 
   return (
      <div>
       {isLoading&&<LoadingPage></LoadingPage>}
       {!isLoading&&(<><div className='h-[100vh] px-40 py-5 max-[885px]:px-20 max-[653px]:px-14 bg-[#012478]'>
         <NavBar/>
+        {authCheckError && <p role="alert" className="mt-4 rounded bg-red-800 px-4 py-2 text-white">{authCheckError}</p>}
         <Description></Description>
      </div>
      <Service></Service></>)}
