@@ -48,7 +48,7 @@ const server=app.listen(port,()=>{
 
 const io = require('socket.io')(server, {
   cors: {
-      origin: ['https://chat-box-samarthkadam.vercel.app','https://ng1303527-cloud.github.io','http://localhost:3000'],
+      origin: ['https://chat-box-samarthkadam.vercel.app','https://ng1303527-cloud.github.io','https://ng1303527-cloud.github.io/ChatBox','http://localhost:3000'],
   }
 });
 

@@ -41,8 +41,8 @@ jobs:
         working-directory: frontend
         env:
           CI: "false"
-          REACT_APP_API_URL: ${{ vars.REACT_APP_API_URL || 'https://chatbox-api-ng1303527-cloud.onrender.com' }}
-          REACT_APP_SOCKET_URL: ${{ vars.REACT_APP_SOCKET_URL || vars.REACT_APP_API_URL || 'https://chatbox-api-ng1303527-cloud.onrender.com' }}
+          REACT_APP_API_URL: ${{ vars.REACT_APP_API_URL || 'https://chatbox-api-ng1303527-cloud-n401.onrender.com' }}
+          REACT_APP_SOCKET_URL: ${{ vars.REACT_APP_SOCKET_URL || vars.REACT_APP_API_URL || 'https://chatbox-api-ng1303527-cloud-n401.onrender.com' }}
         run: |
           npm run build
           cp build/index.html build/404.html

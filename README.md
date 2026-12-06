@@ -115,7 +115,7 @@ The illustration above showcases a conversation between two separate tabs opened
 
 After Pages is enabled, the frontend will be deployed by the `Deploy frontend to GitHub Pages` workflow when changes are pushed to `main`. In repository settings, set **Build and deployment** source to **GitHub Actions**. The published site will be available at https://ng1303527-cloud.github.io/ChatBox/.
 
-The Pages workflow expects the backend URL `https://chatbox-api-ng1303527-cloud.onrender.com`. If Render assigns a different URL, set the repository Actions variable `REACT_APP_API_URL` to that URL. `REACT_APP_SOCKET_URL` is optional and defaults to the API URL.
+The Pages workflow expects the backend URL `https://chatbox-api-ng1303527-cloud-n401.onrender.com`. If Render assigns a different URL, set the repository Actions variable `REACT_APP_API_URL` to that URL. `REACT_APP_SOCKET_URL` is optional and defaults to the API URL.
 
 ### Deploying the backend
 
@@ -205,8 +205,8 @@ After Render finishes deploying, the Pages workflow will rebuild the frontend wi
 ## Quick-Setup
 If you want to eliminate the backend setup then head to .env file in frontend. Replace your values with this
 ```
-REACT_APP_API_URL=https://chatbox-api-ng1303527-cloud.onrender.com
-REACT_APP_SOCKET_URL=https://chatbox-api-ng1303527-cloud.onrender.com
+REACT_APP_API_URL=https://chatbox-api-ng1303527-cloud-n401.onrender.com
+REACT_APP_SOCKET_URL=https://chatbox-api-ng1303527-cloud-n401.onrender.com
 ```
 
 
