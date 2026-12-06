@@ -119,7 +119,7 @@ The Pages workflow expects the backend URL `https://chatbox-api-ng1303527-cloud.
 
 ### Deploying the backend
 
-The `render.yaml` Blueprint deploys the Node API to Render. Create a MongoDB Atlas database, then [deploy this repository to Render](https://render.com/deploy?repo=https://github.com/ng1303527-cloud/ChatBox) using the Blueprint. When prompted, set `DB` to the Atlas connection URI containing the literal `<password>` placeholder and `DBpassword` to the URL-encoded Atlas database-user password. The Blueprint generates `JWTSECRET` and runs the username database migration during its build.
+The `render.yaml` Blueprint deploys the Node API to Render. Create a MongoDB Atlas database, then [deploy this repository to Render](https://render.com/deploy?repo=https://github.com/ng1303527-cloud/ChatBox) using the Blueprint. Set `DB` to the complete Atlas connection URI, replacing its `<db_password>` placeholder with your database user's password (URL-encode special characters). No separate database-password setting is needed. The API uses the `chatbox` database and authenticates Atlas users against `admin`. The Blueprint generates `JWTSECRET` and runs the username database migration during its build.
 
 After Render finishes deploying, the Pages workflow will rebuild the frontend with the API and Socket.IO URL. If Render assigns a different service URL, update the repository Actions variable `REACT_APP_API_URL` under [Actions variables settings](https://github.com/ng1303527-cloud/ChatBox/settings/variables/actions). In Atlas, allow connections from the Render service's outbound IP addresses.
 
@@ -189,7 +189,7 @@ After Render finishes deploying, the Pages workflow will rebuild the frontend wi
      JWT_COOKIE_EXPIRES=90
    ```
 
-     The Render Blueprint runs `npm run migrate:username-auth` during deployment. For other hosting providers, run the migration once with the backend database environment variables configured. Existing email accounts can still sign in using their email in the username field.
+     The Render Blueprint runs `npm run migrate:username-auth` during deployment. For other hosting providers, run the migration once with the `DB` connection URI configured. Existing email accounts can still sign in using their email in the username field.
 
 5. Start Backend Server:
 

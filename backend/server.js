@@ -5,10 +5,12 @@ const mongoose=require('mongoose');
 const dotenv=require('dotenv');
 const app=require('./app');
 dotenv.config({path:'./config.env'});
-const DBAuth=process.env.DB.replace('<password>',process.env.DBpassword);
+const getDatabaseUri = require('./database');
 
-mongoose.connect(DBAuth,{
-useUnifiedTopology: true 
+mongoose.connect(getDatabaseUri(), {
+dbName: 'chatbox',
+authSource: 'admin',
+useUnifiedTopology: true
 }).then((con)=>{
     console.log("DB connection successful");
 }).catch((error)=>{

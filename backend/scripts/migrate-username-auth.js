@@ -1,16 +1,16 @@
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const path = require('path');
+const getDatabaseUri = require('../database');
 
 dotenv.config({ path: path.join(__dirname, '../config.env') });
 
 async function migrate() {
-  if (!process.env.DB || !process.env.DBpassword) {
-    throw new Error('DB and DBpassword must be set in backend/config.env');
-  }
-
-  const dbAuth = process.env.DB.replace('<password>', process.env.DBpassword);
-  await mongoose.connect(dbAuth, { useUnifiedTopology: true });
+  await mongoose.connect(getDatabaseUri(), {
+    dbName: 'chatbox',
+    authSource: 'admin',
+    useUnifiedTopology: true
+  });
 
   const db = mongoose.connection.db;
   const usersCollectionExists = await db.listCollections({ name: 'users' }, { nameOnly: true }).hasNext();

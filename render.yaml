@@ -10,8 +10,6 @@ services:
     envVars:
       - key: DB
         sync: false
-      - key: DBpassword
-        sync: false
       - key: JWTSECRET
         generateValue: true
       - key: JWTEXPIRES
