@@ -75,3 +75,18 @@ test.each([
   expect(result).toBeNull();
   expect(global.fetch).not.toHaveBeenCalled();
 });
+
+test.each([
+  ['login', loginAction],
+  ['signup', signupAction],
+])('%s stops loading and reports an unreachable backend', async (_, action) => {
+  process.env.REACT_APP_API_URL = 'https://api.example.test';
+  global.fetch = jest.fn().mockRejectedValue(new Error('Network unavailable'));
+
+  const result = await action({
+    request: createRequestData({ username: 'jane_doe', password: 'Password1!' }),
+  });
+
+  expect(result).toBeNull();
+  expect(global.fetch).toHaveBeenCalled();
+});

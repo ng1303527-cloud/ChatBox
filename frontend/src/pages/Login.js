@@ -42,7 +42,6 @@ theme="colored"
 
 export  async function action({request})
 {
-
   const data=await request.formData();
   const authdata={
     username:data.get('username'),
@@ -56,24 +55,33 @@ export  async function action({request})
     return null;
   }
 
-  const response=await fetch(`${apiUrl}/api/v1/users/login`,{
-    method:request.method,
-    headers:{
-      'Content-type':'application/json'
-    },
-    body:JSON.stringify(authdata)
-  })
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-  const responseData=await response.json();
+  try {
+    const response=await fetch(`${apiUrl}/api/v1/users/login`,{
+      method:request.method,
+      signal: controller.signal,
+      headers:{
+        'Content-type':'application/json'
+      },
+      body:JSON.stringify(authdata)
+    });
+    const responseData=await response.json();
 
-  if(responseData.status!=='success')
-  {
-    notify(responseData.message || 'Invalid username or password');
+    if(responseData.status!=='success') {
+      notify(responseData.message || 'Invalid username or password');
+      return null;
+    }
+
+    localStorage.setItem('jwt',responseData.token);
+    return redirect('/home/message');
+  } catch (error) {
+    notify(error.name === 'AbortError'
+      ? 'The login request timed out. Please try again.'
+      : 'Could not reach the server. Please try again.');
     return null;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  localStorage.setItem('jwt',responseData.token);
-  return redirect('/home/message')
-
-
 } 

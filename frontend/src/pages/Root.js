@@ -65,23 +65,33 @@ export default function Root() {
 export  async function loader({request})
 {
     const cookie=localStorage.getItem('jwt');
-    const response=await fetch(`${process.env.REACT_APP_API_URL}/api/v1/users/protect`,{
-    method:'post',
-    headers:{
-      'Content-type':'application/json',
-      'Authorization':`Bearer ${cookie}`
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+    try {
+      const response=await fetch(`${process.env.REACT_APP_API_URL}/api/v1/users/protect`,{
+        method:'post',
+        signal: controller.signal,
+        headers:{
+          'Content-type':'application/json',
+          'Authorization':`Bearer ${cookie}`
+        }
+      });
+
+      const data=await response.json();
+
+      if(data.status!=='success') {
+        localStorage.removeItem('jwt');
+        localStorage.removeItem('info');
+        return redirect('/');
+      }
+
+      localStorage.setItem('info',JSON.stringify(data.user));
+      return data.user;
+    } catch (error) {
+      console.error('Unable to verify the login session.', error);
+      return redirect('/');
+    } finally {
+      clearTimeout(timeoutId);
     }
-  })
-
-  const data=await response.json();
-
-  const parsed=JSON.stringify(data.user);
-  localStorage.setItem('info',parsed);
-
-
-  if(data.status!=='success')
-  {
-    return redirect('/');
   }
-  return data.user;
-} 

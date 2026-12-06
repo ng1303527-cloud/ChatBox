@@ -50,18 +50,29 @@ export default function HomeChat() {
       setIsLoading(true);
       setRequestSent(true);
       const cookie = localStorage.getItem("jwt");
-      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/v1/chat`, {
-        headers: {
-          "Content-type": "application/json",
-          Authorization: `Bearer ${cookie}`,
-        },
-      });
-      const data = await response.json();
-      if(data.data.length===0)
-      setIsEmpty(true)
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-      setIsLoading(false);
-      dispatch(InitializeChat(data.data));
+      try {
+        const response = await fetch(`${process.env.REACT_APP_API_URL}/api/v1/chat`, {
+          signal: controller.signal,
+          headers: {
+            "Content-type": "application/json",
+            Authorization: `Bearer ${cookie}`,
+          },
+        });
+        const data = await response.json();
+        if(data.data.length===0)
+        setIsEmpty(true)
+
+        dispatch(InitializeChat(data.data));
+      } catch (error) {
+        console.error('Unable to load chats.', error);
+        setIsEmpty(true);
+      } finally {
+        clearTimeout(timeoutId);
+        setIsLoading(false);
+      }
     };
     if(state.length>0)
     {

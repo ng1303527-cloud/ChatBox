@@ -55,21 +55,33 @@ export async function action({request})
     return null;
   }
 
-  const response=await fetch(`${apiUrl}/api/v1/users/signup`,{
-    method:request.method,
-    headers:{
-      'Content-type':'application/json'
-    },
-    body:JSON.stringify(authData)
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-  const responseData=await response.json();
+  try {
+    const response=await fetch(`${apiUrl}/api/v1/users/signup`,{
+      method:request.method,
+      signal: controller.signal,
+      headers:{
+        'Content-type':'application/json'
+      },
+      body:JSON.stringify(authData)
+    });
 
-  if(responseData.status!=='success')
-  {
-    notify(responseData.message || 'Could not create account')
+    const responseData=await response.json();
+
+    if(responseData.status!=='success') {
+      notify(responseData.message || 'Could not create account');
+      return null;
+    }
+    localStorage.setItem('jwt',responseData.token);
+    return redirect('/home/message');
+  } catch (error) {
+    notify(error.name === 'AbortError'
+      ? 'The sign-up request timed out. Please try again.'
+      : 'Could not reach the server. Please try again.');
     return null;
+  } finally {
+    clearTimeout(timeoutId);
   }
-  localStorage.setItem('jwt',responseData.token);
-  return redirect('/home/message');
 }
