@@ -39,3 +39,17 @@ test('shows the public homepage instead of loading forever when the API is not c
   expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
   expect(global.fetch).not.toHaveBeenCalled();
 });
+
+test('shows the public homepage immediately while the API check is pending', () => {
+  process.env.REACT_APP_API_URL = 'https://api.example.test';
+  global.fetch = jest.fn(() => new Promise(() => {}));
+
+  render(
+    <MemoryRouter>
+      <Home />
+    </MemoryRouter>
+  );
+
+  expect(screen.getByText(/Public landing/i)).toBeInTheDocument();
+  expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+});

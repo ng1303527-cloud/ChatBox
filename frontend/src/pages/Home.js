@@ -3,30 +3,33 @@ import NavBar from '../components/HomeComponents/NavBar'
 import Description from '../components/HomeComponents/Description'
 import Service from './Service'
 import { useState } from 'react'
-import LoadingPage from './LoadingPage'
 
 import { useNavigate } from 'react-router-dom'
 export default function Home() {
 
   const navigate=useNavigate();
-  const [isLoading,setIsLoading]=useState(true);
   const [authCheckError,setAuthCheckError]=useState('');
 
   useEffect(()=>{
     let isCurrent = true;
+    let timeoutId;
+    let controller;
 
     const checkIfLoggedIn=async()=>{
       const apiUrl = process.env.REACT_APP_API_URL;
       if (!apiUrl) {
         setAuthCheckError('Sign-in and chat are unavailable because the backend API is not configured.');
-        setIsLoading(false);
         return;
       }
+
+      controller = new AbortController();
+      timeoutId = window.setTimeout(() => controller.abort(), 8000);
 
       try {
         const cookie=localStorage.getItem('jwt');
         const response=await fetch(`${apiUrl}/api/v1/users/protect`,{
           method:'post',
+          signal: controller.signal,
           headers:{
             'Content-type':'application/json',
             'Authorization':`Bearer ${cookie}`
@@ -47,27 +50,26 @@ export default function Home() {
           setAuthCheckError('Could not connect to the backend. You can still browse the public home page.');
         }
       } finally {
-        if (isCurrent) {
-          setIsLoading(false);
-        }
+        window.clearTimeout(timeoutId);
       }
     };
 
     checkIfLoggedIn();
     return () => {
       isCurrent = false;
+      if (timeoutId) window.clearTimeout(timeoutId);
+      if (controller) controller.abort();
     };
   },[navigate]);
 
   return (
      <div>
-      {isLoading&&<LoadingPage></LoadingPage>}
-      {!isLoading&&(<><div className='h-[100vh] px-40 py-5 max-[885px]:px-20 max-[653px]:px-14 bg-[#012478]'>
+      <div className='h-[100vh] px-40 py-5 max-[885px]:px-20 max-[653px]:px-14 bg-[#012478]'>
         <NavBar/>
         {authCheckError && <p role="alert" className="mt-4 rounded bg-red-800 px-4 py-2 text-white">{authCheckError}</p>}
         <Description></Description>
      </div>
-     <Service></Service></>)}
+     <Service></Service>
      </div>
   )
 }
