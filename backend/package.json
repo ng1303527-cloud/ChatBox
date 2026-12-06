@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node server.js"
+    "start": "node server.js",
+    "migrate:username-auth": "node scripts/migrate-username-auth.js"
   },
   "author": "Samarth Kadam",
   "license": "ISC",

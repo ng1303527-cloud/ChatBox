@@ -115,7 +115,13 @@ The illustration above showcases a conversation between two separate tabs opened
 
 After Pages is enabled, the frontend will be deployed by the `Deploy frontend to GitHub Pages` workflow when changes are pushed to `main`. In repository settings, set **Build and deployment** source to **GitHub Actions**. The published site will be available at https://ng1303527-cloud.github.io/ChatBox/.
 
-For API and socket functionality, add the repository Actions secrets `REACT_APP_API_URL` and `REACT_APP_SOCKET_URL` with the deployed backend URLs.
+The Pages workflow expects the backend URL `https://chatbox-api-ng1303527-cloud.onrender.com`. If Render assigns a different URL, set the repository Actions variable `REACT_APP_API_URL` to that URL. `REACT_APP_SOCKET_URL` is optional and defaults to the API URL.
+
+### Deploying the backend
+
+The `render.yaml` Blueprint deploys the Node API to Render. Create a MongoDB Atlas database, then [deploy this repository to Render](https://render.com/deploy?repo=https://github.com/ng1303527-cloud/ChatBox) using the Blueprint. When prompted, set `DB` to the Atlas connection URI containing the literal `<password>` placeholder and `DBpassword` to the URL-encoded Atlas database-user password. The Blueprint generates `JWTSECRET` and runs the username database migration during its build.
+
+After Render finishes deploying, the Pages workflow will rebuild the frontend with the API and Socket.IO URL. If Render assigns a different service URL, update the repository Actions variable `REACT_APP_API_URL` under [Actions variables settings](https://github.com/ng1303527-cloud/ChatBox/settings/variables/actions). In Atlas, allow connections from the Render service's outbound IP addresses.
 
 ## Tech stack
 
@@ -183,7 +189,7 @@ For API and socket functionality, add the repository Actions secrets `REACT_APP_
      JWT_COOKIE_EXPIRES=90
    ```
 
-     Before deploying the username/password backend, run `node backend/scripts/migrate-username-auth.js` once from the repository root. This safely updates the unique email index to allow new accounts without an email and creates the username index; existing email accounts can still sign in using their email in the username field.
+     The Render Blueprint runs `npm run migrate:username-auth` during deployment. For other hosting providers, run the migration once with the backend database environment variables configured. Existing email accounts can still sign in using their email in the username field.
 
 5. Start Backend Server:
 
@@ -199,8 +205,8 @@ For API and socket functionality, add the repository Actions secrets `REACT_APP_
 ## Quick-Setup
 If you want to eliminate the backend setup then head to .env file in frontend. Replace your values with this
 ```
-REACT_APP_API_URL=https://chatbox-api-bj21.onrender.com
-REACT_APP_SOCKET_URL=https://chatbox-api-bj21.onrender.com
+REACT_APP_API_URL=https://chatbox-api-ng1303527-cloud.onrender.com
+REACT_APP_SOCKET_URL=https://chatbox-api-ng1303527-cloud.onrender.com
 ```
 
 

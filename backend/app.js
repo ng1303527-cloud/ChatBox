@@ -4,6 +4,7 @@ const AppError = require("./utils/AppError");
 const globalErrorHandler = require("./utils/errorController");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
+const mongoose = require("mongoose");
 const userRouter = require("./routes/userRouter");
 const chatRouter = require("./routes/chatRouter");
 const messageRouter = require("./routes/messageRouter");
@@ -22,6 +23,12 @@ app.use("/api/v1/users", userRouter);
 app.use("/api/v1/chat", chatRouter);
 app.use("/api/v1/message", messageRouter);
 app.use("/api/v1/download", downloadRouter);
+
+app.get("/health", (req, res) => {
+  res.status(mongoose.connection.readyState === 1 ? 200 : 503).json({
+    status: mongoose.connection.readyState === 1 ? "success" : "unavailable",
+  });
+});
 
 app.all("*", (req, res, next) => {
   next(new AppError("TypeError", 404));

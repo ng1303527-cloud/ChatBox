@@ -11,6 +11,9 @@ mongoose.connect(DBAuth,{
 useUnifiedTopology: true 
 }).then((con)=>{
     console.log("DB connection successful");
+}).catch((error)=>{
+    console.error("DB connection failed",error);
+    process.exit(1);
 })
 
 process.on('unhandledRejection',err=>{
@@ -18,7 +21,7 @@ process.on('unhandledRejection',err=>{
     console.log("Unhandled rejection");
 })
 
-const port=process.env.PORT;
+const port=process.env.PORT || 4000;
 
 const server=app.listen(port,()=>{
     console.log(`SERVER RUNNING IN PORTNO:${port}`);
@@ -43,7 +46,7 @@ const server=app.listen(port,()=>{
 
 const io = require('socket.io')(server, {
   cors: {
-      origin: ['https://chat-box-samarthkadam.vercel.app','http://localhost:3000'],
+      origin: ['https://chat-box-samarthkadam.vercel.app','https://ng1303527-cloud.github.io','http://localhost:3000'],
   }
 });
 

@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: chatbox-api-ng1303527-cloud
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npm run migrate:username-auth
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: DB
+        sync: false
+      - key: DBpassword
+        sync: false
+      - key: JWTSECRET
+        generateValue: true
+      - key: JWTEXPIRES
+        value: 90d
+      - key: JWT_COOKIE_EXPIRES
+        value: "90"
