@@ -119,6 +119,16 @@ const chatReducer = (state = chatState, action) => {
         activeChatMessages: [...state.activeChatMessages, action.payload],
       };
 
+    case "UPDATE_CHAT_MESSAGE":
+      return {
+        ...state,
+        activeChatMessages: state.activeChatMessages.map((message) =>
+          message._id === action.payload.messageId
+            ? { ...message, ...action.payload.changes }
+            : message
+        ),
+      };
+
     case "REMOVE_CHAT":
       state.AllChats = state.AllChats.filter(
         (data) => data._id !== action.payload

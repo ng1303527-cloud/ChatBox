@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Avatar } from "@mui/material";
 import MoreHorizOutlinedIcon from "@mui/icons-material/MoreHorizOutlined";
+import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import { useSelector } from "react-redux";
 import { getSender } from "../../helper/Reusable";
 import { socket } from "../../socket/socket";
 import groupLogo from '../../assets/images/group.png'
 import { Link } from 'react-router-dom'
 
-export default function ChatTitle({ openChatModel }) {
+export default function ChatTitle({ openChatModel, onBackToChats }) {
   const data = useSelector((state) => state.chat.activeChat);
   const [isTyping, setIsTyping] = useState(false);
 
@@ -46,7 +47,10 @@ export default function ChatTitle({ openChatModel }) {
 
   return (
     <div className="flex flex-row items-center px-[5%] box-border justify-between w-[100%]">
-      <div className="flex flex-row items-center">
+      <div className="flex min-w-0 flex-row items-center">
+        <button type="button" onClick={onBackToChats} aria-label="Back to chats" className="mr-2 hidden rounded-full p-2 hover:bg-gray-100 max-[640px]:inline-flex">
+          <ArrowBackRoundedIcon fontSize="small" />
+        </button>
         {isGroupChat ? (
           <Avatar
             referrerPolicy="no-referrer"
@@ -65,7 +69,7 @@ export default function ChatTitle({ openChatModel }) {
           </Link>
         )}
         <div className="flex flex-col ml-3">
-          <div className="text-xl font-Roboto font-semibold">{user.name}</div>
+          <div className="max-w-[45vw] truncate text-xl font-Roboto font-semibold">{user.name}</div>
           {isTyping && (
             <div className="text-xs font-normal  text-[#30C730]">
               {data.isGroupChat ? "Someone" : user.name} is typing...
@@ -73,12 +77,11 @@ export default function ChatTitle({ openChatModel }) {
           )}
         </div>
       </div>
-      <div onClick={openChatModel}>
+      <button type="button" onClick={openChatModel} aria-label="Chat details" className="rounded-full p-2 hover:bg-gray-100">
         <MoreHorizOutlinedIcon
-          style={{ cursor: "pointer" }}
           color="action"
-        ></MoreHorizOutlinedIcon>
-      </div>
+        />
+      </button>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouteLoaderData } from 'react-router-dom';
 import VoiceNoteRecorder from '../components/ChatComponents/VoiceNoteRecorder';
 import VoiceNotePlayer from '../components/ChatComponents/VoiceNotePlayer';
@@ -21,6 +21,16 @@ export default function Servers() {
   const [unread, setUnread] = useState(() => JSON.parse(localStorage.getItem('serverChannelUnread') || '{}'));
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [mobilePane, setMobilePane] = useState('servers');
+  const serverRequestRef = useRef(null);
+  const channelRequestRef = useRef(null);
+  const messageListRef = useRef(null);
+  const shouldAutoScrollRef = useRef(true);
+
+  useEffect(() => () => {
+    serverRequestRef.current?.abort();
+    channelRequestRef.current?.abort();
+  }, []);
 
   const request = useCallback(async (path, options = {}) => {
     const response = await fetch(`${process.env.REACT_APP_API_URL}/api/v1${path}`, {
@@ -50,33 +60,42 @@ export default function Servers() {
   useEffect(() => { refreshServers(); }, [refreshServers]);
 
   const openServer = useCallback(async (serverId) => {
+    serverRequestRef.current?.abort();
+    channelRequestRef.current?.abort();
+    const controller = new AbortController();
+    serverRequestRef.current = controller;
     setError('');
     setChannel(null);
     localStorage.removeItem('activeServerChannel');
     setMessages([]);
+    setChannels([]);
+    setMembers([]);
     try {
-      const data = await request(`/servers/${serverId}/channels`);
+      const data = await request(`/servers/${serverId}/channels`, { signal: controller.signal });
+      if (controller.signal.aborted) return;
       setServer(data.server);
       setChannels(data.channels);
-      setUnread((current) => ({ ...current, [serverId]: 0 }));
+      setMobilePane('channels');
       if (data.server.canManageMembers) {
-        const memberData = await request(`/servers/${serverId}/members`);
+        const memberData = await request(`/servers/${serverId}/members`, { signal: controller.signal });
+        if (controller.signal.aborted) return;
         setMembers(memberData.members);
       } else {
         setMembers(data.server.members.map((member) => member.user).filter(Boolean));
       }
     } catch (requestError) {
-      setError(requestError.message);
+      if (requestError.name !== 'AbortError') setError(requestError.message);
     }
   }, [request]);
 
-  useEffect(() => {
-    if (server?._id) openServer(server._id);
-  }, [server?._id, openServer]);
-
   const openChannel = useCallback(async (selectedChannel) => {
+    channelRequestRef.current?.abort();
+    const controller = new AbortController();
+    channelRequestRef.current = controller;
     setError('');
     setChannel(selectedChannel);
+    shouldAutoScrollRef.current = true;
+    setMobilePane('chat');
     localStorage.setItem('activeServerChannel', selectedChannel._id);
     setReplyTo(null);
     setUnread((current) => {
@@ -88,19 +107,27 @@ export default function Servers() {
     localStorage.setItem('serverChannelUnread', JSON.stringify(persistedUnread));
     window.dispatchEvent(new Event('server-channel-unread-change'));
     try {
-      const data = await request(`/servers/channels/${selectedChannel._id}/messages`);
+      const data = await request(`/servers/channels/${selectedChannel._id}/messages`, { signal: controller.signal });
+      if (controller.signal.aborted) return;
       setMessages(data.message);
       socket.emit('join channel', selectedChannel._id);
     } catch (requestError) {
+      if (requestError.name === 'AbortError') return;
       setMessages([]);
       setError(requestError.message);
     }
   }, [request]);
 
+  const backToChannels = useCallback(() => {
+    setMobilePane('channels');
+    localStorage.removeItem('activeServerChannel');
+    window.dispatchEvent(new Event('server-channel-unread-change'));
+  }, []);
+
   useEffect(() => {
     const onMessage = (incoming) => {
       const channelId = incoming.channel?._id || incoming.channel;
-      if (channelId === channel?._id) {
+      if (channelId === channel?._id && mobilePane === 'chat') {
         setMessages((current) => current.some((item) => item._id === incoming._id)
           ? current
           : [...current, incoming]);
@@ -117,9 +144,17 @@ export default function Servers() {
       socket.off('channel message received', onMessage);
       socket.off('channel message updated', onMessageUpdated);
     };
-  }, [channel?._id]);
+  }, [channel?._id, mobilePane]);
 
   useEffect(() => () => localStorage.removeItem('activeServerChannel'), []);
+
+  useEffect(() => {
+    if (!shouldAutoScrollRef.current) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      if (messageListRef.current) messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [messages]);
 
   async function createServer(event) {
     event.preventDefault();
@@ -247,15 +282,17 @@ export default function Servers() {
   }
 
   return (
-    <main className="flex h-[100vh] w-[80vw] min-w-0">
-      <aside className="w-56 shrink-0 overflow-y-auto border-r p-3">
+    <main className="grid h-[100dvh] min-w-0 grid-cols-[14rem_15rem_minmax(0,1fr)] max-[1250px]:w-[82vw] w-[80vw] max-[1024px]:w-[92vw] max-[640px]:grid-cols-1 max-[640px]:grid-rows-[minmax(0,1fr)]">
+      <aside className={`w-56 shrink-0 overflow-y-auto border-r p-3 max-[640px]:w-full ${mobilePane === 'servers' ? '' : 'max-[640px]:hidden'}`}>
         <h1 className="mb-3 text-xl font-bold">Servers</h1>
         <form onSubmit={createServer} className="mb-3 flex gap-1">
-          <input value={name} onChange={(event) => setName(event.target.value)} placeholder="New server" maxLength="60" className="min-w-0 flex-1 rounded border p-2" />
+          <label className="sr-only" htmlFor="new-server-name">New server name</label>
+          <input id="new-server-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="New server" maxLength="60" className="min-w-0 flex-1 rounded border p-2" />
           <button type="submit" className="rounded bg-blue-700 px-2 text-white">Create</button>
         </form>
         <form onSubmit={joinServer} className="mb-4 flex flex-col gap-1">
-          <input value={inviteCode} onChange={(event) => setInviteCode(event.target.value)} placeholder="Invite code" className="rounded border p-2" />
+          <label className="sr-only" htmlFor="server-invite-code">Invite code</label>
+          <input id="server-invite-code" value={inviteCode} onChange={(event) => setInviteCode(event.target.value)} placeholder="Invite code" className="rounded border p-2" />
           <button type="submit" className="rounded border px-2 py-1">Join private server</button>
         </form>
         <div className="space-y-1">
@@ -269,7 +306,8 @@ export default function Servers() {
       </aside>
 
       {server ? (
-        <aside className="w-60 shrink-0 overflow-y-auto border-r p-3">
+        <aside className={`w-60 shrink-0 overflow-y-auto border-r p-3 max-[640px]:w-full ${mobilePane === 'channels' ? '' : 'max-[640px]:hidden'}`}>
+          <button type="button" onClick={() => setMobilePane('servers')} className="mb-2 hidden rounded border px-3 py-1 text-sm max-[640px]:inline-flex">Back to servers</button>
           <h2 className="mb-1 font-bold">{server.name}</h2>
           {server.inviteCode && (
             <div className="mb-3 break-all rounded bg-gray-100 p-2 text-xs">
@@ -286,7 +324,8 @@ export default function Servers() {
           {server.canManageChannels && (
             <>
               <form onSubmit={createChannel} className="mt-2 flex gap-1">
-                <input value={channelName} onChange={(event) => setChannelName(event.target.value)} placeholder="New channel" className="min-w-0 flex-1 rounded border p-2 text-sm" />
+                <label className="sr-only" htmlFor="new-channel-name">New channel name</label>
+                <input id="new-channel-name" value={channelName} onChange={(event) => setChannelName(event.target.value)} placeholder="New channel" className="min-w-0 flex-1 rounded border p-2 text-sm" />
                 <button type="submit" className="rounded border px-2">+</button>
               </form>
               <form onSubmit={createRole} className="mt-4 flex flex-col gap-1">
@@ -338,13 +377,23 @@ export default function Servers() {
         </aside>
       ) : <div className="flex flex-1 items-center justify-center p-8 text-gray-500">Select a server or create one.</div>}
 
-      <section className="flex min-w-0 flex-1 flex-col">
+      <section className={`flex min-w-0 flex-col max-[640px]:min-h-0 ${mobilePane === 'chat' ? '' : 'max-[640px]:hidden'}`}>
         {error && <p role="alert" className="m-2 rounded bg-red-100 p-2 text-red-800">{error}</p>}
         {notice && <p role="status" className="m-2 rounded bg-green-100 p-2 text-green-800">{notice}</p>}
         {channel ? (
           <>
-            <header className="border-b p-3 font-semibold"># {channel.name}</header>
-            <div className="flex-1 space-y-3 overflow-y-auto p-4">
+            <header className="flex items-center gap-3 border-b p-3 font-semibold">
+              <button type="button" onClick={backToChannels} className="hidden rounded border px-3 py-1 text-sm max-[640px]:inline-flex">Back</button>
+              <span># {channel.name}</span>
+            </header>
+            <div
+              ref={messageListRef}
+              onScroll={(event) => {
+                const element = event.currentTarget;
+                shouldAutoScrollRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 120;
+              }}
+              className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4"
+            >
               {messages.map((item) => (
                 <article key={item._id} className="rounded border p-3">
                   <div className="mb-1 flex justify-between text-sm">

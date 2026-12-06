@@ -1,7 +1,7 @@
 import React from "react";
 import VoiceNotePlayer from "./VoiceNotePlayer";
 
-export default function SenderMessage({ time, content, audioId, replyTo, isDeleted, onReply, onDelete }) {
+function SenderMessage({ id, time, content, audioId, replyTo, isDeleted, message, onReply, onDelete }) {
   const messageTime = new Date(time);
 
   return (
@@ -17,10 +17,12 @@ export default function SenderMessage({ time, content, audioId, replyTo, isDelet
       </div>
       {!isDeleted && (
         <div className="flex justify-end gap-3 pr-3 text-xs">
-          <button type="button" onClick={onReply}>Reply</button>
-          <button type="button" onClick={onDelete}>Delete</button>
+          <button type="button" onClick={() => onReply?.(message)}>Reply</button>
+          <button type="button" onClick={() => onDelete?.(id)}>Delete</button>
         </div>
       )}
     </div>
   );
 }
+
+export default React.memo(SenderMessage);

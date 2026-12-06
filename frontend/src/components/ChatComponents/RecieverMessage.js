@@ -1,15 +1,14 @@
 import React from "react";
 import { Avatar } from "@mui/material";
-import { isSameUser } from "../../helper/Reusable";
 import Tooltip from "@mui/material/Tooltip";
 import VoiceNotePlayer from "./VoiceNotePlayer";
 import { Link } from "react-router-dom";
 
-export default function RecieverMessage({
+function RecieverMessage({
   img,
   content,
-  messages,
-  index,
+  message,
+  isSameSender,
   name,
   isGroupChat,
   time,
@@ -22,7 +21,7 @@ export default function RecieverMessage({
 }) {
 
   const messageTime = new Date(time);
-  const showAvatar = isGroupChat && !isSameUser(messages, index);
+  const showAvatar = isGroupChat && !isSameSender;
 
   return (
     <div className="max-w-[60%]">
@@ -52,10 +51,12 @@ export default function RecieverMessage({
       </div>
       {!isDeleted && (
         <div className="ml-12 flex gap-3 text-xs text-gray-600">
-          <button type="button" onClick={onReply}>Reply</button>
-          <button type="button" onClick={onReport}>Report</button>
+          <button type="button" onClick={() => onReply?.(message)}>Reply</button>
+          <button type="button" onClick={() => onReport?.(message._id)}>Report</button>
         </div>
       )}
     </div>
   );
 }
+
+export default React.memo(RecieverMessage);

@@ -2,44 +2,40 @@ import React from 'react'
 import { Avatar } from '@mui/material'
 import Badge from '../ChatComponents/util/Badge'
 import { getSender } from '../../helper/Reusable'
-import { useSelector } from 'react-redux'
 import groupLogo from '../../assets/images/group.png'
 
-export default function ChatBar({ data, select }) {
-
-  const val = useSelector((state) => state.chat.activeChat);
+function ChatBar({ data, select, isActive, currentUserId }) {
   const isGroupChat = data.isGroupChat;
   let user;
   if (isGroupChat) {
     user = { name: data.chatName }
   }
   else {
-    user = getSender(data.users);
+    user = getSender(data.users, currentUserId);
   }
 
   const latestMessage = data.latestMessage
     ? (data.latestMessage.content || (data.latestMessage.audio ? 'Voice note' : '')).slice(0, 35)
     : '';
-  let isExcedding = false;
-  if (data.latestMessage && (data.latestMessage.content || '').length > 35)
-    isExcedding = true;
-
-
   const dateObject = new Date(data.updatedAt);
 
-
   return (
-    <div style={{ backgroundColor: val && val._id === data._id ? '#F3F4F6' : null }} onClick={select.bind(this, data)} className=' flex flex-row items-center justify-between rounded-md cursor-pointer mx-[2%] my-[5%] hover:bg-gray-100 px-[5%] py-[2%]'>
+    <button
+      type="button"
+      aria-pressed={isActive}
+      onClick={() => select(data)}
+      className={`flex w-[96%] flex-row items-center justify-between rounded-md border-0 mx-[2%] my-[3%] px-[4%] py-3 text-left transition-colors hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 ${isActive ? 'bg-gray-100' : 'bg-transparent'}`}
+    >
       <div className='flex flex-row items-center'>
-        <Avatar alt="User-pic" referrerPolicy="no-referrer"
+        <Avatar alt={`${user.name}'s profile picture`} referrerPolicy="no-referrer"
           style={{
             width: '48px', // Default width
             height: '48px', // Default height
           }}
-          src={isGroupChat ? groupLogo : (user.pic.startsWith('user') ? `${process.env.REACT_APP_API_URL}/${user.pic}` : user.pic)} />
+          src={isGroupChat ? groupLogo : (user.pic?.startsWith('user') ? `${process.env.REACT_APP_API_URL}/${user.pic}` : user.pic)} />
         <div className='flex flex-col ml-2'>
           <div className='font-bold font-Roboto text-sm'>{user.name}</div>
-          <div className="text-xs text-[#979797]">{latestMessage}{isExcedding ? '.....' : ''}</div>
+          <div className="max-w-40 truncate text-xs text-[#979797]">{latestMessage}</div>
         </div>
       </div>
       <div className='flex flex-col items-end'>
@@ -48,6 +44,8 @@ export default function ChatBar({ data, select }) {
           {data.notify && <Badge>1</Badge>}
         </div>
       </div>
-    </div>
+    </button>
   )
 }
+
+export default React.memo(ChatBar);

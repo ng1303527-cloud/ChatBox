@@ -130,6 +130,12 @@ export const AddMessage=(message)=>{
     payload:message
   }
 }
+export const UpdateChatMessage=(messageId,changes)=>{
+  return {
+    type:"UPDATE_CHAT_MESSAGE",
+    payload:{messageId,changes}
+  }
+}
 export const removeChat=(id)=>{
   return {
     type:"REMOVE_CHAT",

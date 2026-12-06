@@ -4,7 +4,7 @@ import Title from '../components/ChatComponents/Title'
 import Menu from '../components/RootComponents/Menu'
 import { Outlet, redirect, useLocation } from 'react-router-dom';
 import UserCard from '../components/RootComponents/UserCard';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { setUser } from '../services/Actions/User/actions';
 import { useLoaderData } from 'react-router-dom';
@@ -18,6 +18,8 @@ export default function Root() {
   const location=useLocation();
   const chats=useSelector((state)=>state.chat.AllChats);
   const activeChat=useSelector((state)=>state.chat.activeChat);
+  const messageContextRef=useRef({chats,activeChat,path:location.pathname});
+  messageContextRef.current={chats,activeChat,path:location.pathname};
   const [serverUnread,setServerUnread]=useState(()=>{
     const unread=JSON.parse(localStorage.getItem('serverChannelUnread') || '{}');
     return Object.values(unread).reduce((sum,count)=>sum+count,0);
@@ -32,7 +34,8 @@ export default function Root() {
      const handleDirectMessage=(message)=>{
        const chatId=message.chat?._id;
        if(!chatId) return;
-       const chatExists=chats.some((chat)=>chat._id===chatId);
+       const {chats: currentChats,activeChat: currentActiveChat,path}=messageContextRef.current;
+       const chatExists=currentChats.some((chat)=>chat._id===chatId);
        if(!chatExists) {
          dispatch(addIncomingUserChatBar({
            ...message.chat,
@@ -40,7 +43,7 @@ export default function Root() {
              updatedAt: message.createdAt,
            notify: true
          }));
-       } else if(location.pathname.endsWith('/message') && activeChat?._id===chatId) {
+       } else if(path.endsWith('/message') && currentActiveChat?._id===chatId) {
          dispatch(updateChatBar(chatId,message.content || (message.audio ? 'Voice note' : '')));
          return;
        } else {
@@ -74,7 +77,7 @@ export default function Root() {
        socket.off('channel message received',handleChannelMessage);
        window.removeEventListener('server-channel-unread-change',refreshServerUnread);
      };
-   },[activeChat,chats,dispatch,location.pathname]);
+   },[dispatch]);
 
 
 //   useEffect(()=>{
