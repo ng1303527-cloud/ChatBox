@@ -31,18 +31,9 @@ const upload=multer({
 })
 
 exports.uploadUserPhoto=upload.single('photo')
-const filterObj = (obj, ...allowedFields) => {
-    const newObj = {};
-    Object.keys(obj).forEach(el => {
-      if (allowedFields.includes(el)) newObj[el] = obj[el];
-    });
-  
-    return newObj;
-  };
-
 exports.getAllUsers=catchAsync(async(req,res)=>{
 
-    const keyword=req.query.search?{$or:[{name:{$regex:req.query.search,$options:"i"}},{email:{$regex:req.query.search,$options:"i"}}]}:{};
+    const keyword=req.query.search?{$or:[{name:{$regex:req.query.search,$options:"i"}},{username:{$regex:req.query.search,$options:"i"}},{email:{$regex:req.query.search,$options:"i"}}]}:{};
     const users=await User.find(keyword).find({_id:{$ne:req.user._id}})
 
     res.status(200).json({
@@ -54,11 +45,16 @@ exports.getAllUsers=catchAsync(async(req,res)=>{
 
 exports.UpdateMe=catchAsync(async(req,res,next)=>{
 
-    if(!req.body.name||!req.body.email)
-    next(new AppError('Empty fields are not allowed',400))
+    const username=typeof req.body.username==='string'?req.body.username.trim().toLowerCase():'';
+    if(!/^[a-z0-9_-]{3,30}$/.test(username))
+    {
+      return next(new AppError('Please provide a valid username',400))
+    }
 
-    const filteredBody=filterObj(req.body,"name","email")
-    const updatedUser = await User.findByIdAndUpdate(req.user.id, filteredBody, {
+    const updatedUser = await User.findByIdAndUpdate(req.user.id, {
+        username,
+        name:username
+      }, {
         new: true,
         runValidators: true
       });

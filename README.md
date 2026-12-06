@@ -53,7 +53,7 @@ Welcome to Chatbox, your go-to platform for effortless and engaging conversation
 
    - Fast and secure authentication
    - JWT tokens used to persist the authentication state
-   - Enable swift and secure access with Google Sign-In/Login, seamlessly authenticating users using their Google credentials
+   - Sign up and log in using a username and password
      <br/><br/>
      <img width="1835" alt="Authentication" src="./backend/public/screenshots/Authentication.png">
 
@@ -182,6 +182,8 @@ For API and socket functionality, add the repository Actions secrets `REACT_APP_
      JWTSECRET=<-giveanysecretkey->
      JWT_COOKIE_EXPIRES=90
    ```
+
+     Before deploying the username/password backend, run `node backend/scripts/migrate-username-auth.js` once from the repository root. This safely updates the unique email index to allow new accounts without an email and creates the username index; existing email accounts can still sign in using their email in the username field.
 
 5. Start Backend Server:
 

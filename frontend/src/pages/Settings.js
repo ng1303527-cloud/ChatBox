@@ -1,8 +1,7 @@
 import React from "react";
 import Profile from "../components/SettingsComponents/Profile";
 import InputName from "../components/SettingsComponents/InputName";
-import InputEmail from "../components/SettingsComponents/InputEmail";
-import { useState,useEffect} from "react";
+import { useState } from "react";
 import {setUser} from '../services/Actions/User/actions'
 import { useDispatch } from 'react-redux';
 import { ToastContainer, toast } from "react-toastify";
@@ -12,12 +11,10 @@ export default function Settings() {
 
   const dispatch=useDispatch();
   const storedData = JSON.parse(localStorage.getItem("info"));
-  const [name, setName] = useState(storedData.name);
-  const [email, setEmail] = useState(storedData.email);
+  const [username, setUsername] = useState(storedData.username || storedData.name);
 
   const resetData = () => {
-    setName(storedData.name);
-    setEmail(storedData.email);
+    setUsername(storedData.username || storedData.name);
   };
   const notify = (value) => {
     if (value === "error")
@@ -45,10 +42,7 @@ export default function Settings() {
   };
 
   const updateHandler = () => {
-    const dataSent = {
-      name,
-      email,
-    };
+    const dataSent = { username };
     const updateData = async () => {
       const cookie = localStorage.getItem("jwt");
       const response = await fetch(
@@ -66,6 +60,7 @@ export default function Settings() {
       if (data.status === "success")
       {
         notify("success");
+        localStorage.setItem("info", JSON.stringify(data.updatedUser));
         dispatch(setUser(data.updatedUser));
       }
         
@@ -89,8 +84,7 @@ export default function Settings() {
           </div>
           <Profile></Profile>
           <div className="mt-[3%] flex flex-col gap-8">
-            <InputName name={name} setName={setName}></InputName>
-            <InputEmail email={email} setEmail={setEmail}></InputEmail>
+            <InputName username={username} setUsername={setUsername}></InputName>
           </div>
           <div className="flex flex-row mt-[2%] gap-2">
             <div

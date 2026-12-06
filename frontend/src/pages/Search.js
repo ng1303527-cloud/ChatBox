@@ -72,9 +72,6 @@ export default function Search() {
 
     const accessChatHandler=(values)=>{
 
-      const isPresent=state.find((data)=>{
-        return data.email===values.email
-      });
       dispatch(AddUser(values,state))
       notify(values.name);
       setTimeout(()=>{

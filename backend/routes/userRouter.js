@@ -9,7 +9,6 @@ router.get('/',authController.protect,userController.getAllUsers)
 router.post('/updateMe',authController.protect,userController.UpdateMe)
 router.post('/signup',authController.signup);
 router.post('/login',authController.login);
-router.post('/ispresent',authController.isUserPresent)
 router.post('/protect',authController.protect,authController.send);
 router.post('/uploadPhoto',authController.protect,userController.uploadUserPhoto,userController.UploadPhoto)
 

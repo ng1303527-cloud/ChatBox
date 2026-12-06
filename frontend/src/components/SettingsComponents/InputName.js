@@ -1,18 +1,18 @@
 import React from 'react'
 import { TextField } from '@mui/material'
 
-export default function InputName({name,setName}) {
+export default function InputName({username,setUsername}) {
 
-  const nameHandler=(e)=>{
-    setName(e.target.value);
+  const usernameHandler=(e)=>{
+    setUsername(e.target.value);
   }
 
   return (
     <TextField
-    value={name}
-    onChange={nameHandler}
+    value={username}
+    onChange={usernameHandler}
     id="outlined-read-only-input"
-    label="Name"
+    label="Username"
     style={{width:'40%'}}
   />
   )
