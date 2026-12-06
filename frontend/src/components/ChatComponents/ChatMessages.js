@@ -10,60 +10,35 @@ import { InitializeChatMessages } from "../../services/Actions/Chat/action";
 import { useDispatch } from "react-redux";
 import { AddMessage } from "../../services/Actions/Chat/action";
 import EmptyMessages from "./EmptyMessages";
-import { moveChatToTop } from "../../services/Actions/Chat/action";
-import { updateChatBar } from "../../services/Actions/Chat/action";
-import useSound from "use-sound";
-import { addIncomingUserChatBar } from "../../services/Actions/Chat/action";
-import notifySound from "../../assets/sounds/notification.mp3";
 import { format, isToday, isYesterday } from "date-fns";
 
-export default function ChatMessages() {
+export default function ChatMessages({ onReply }) {
   const isSet = useSelector((state) => state.chat.activeChat);
-  const AllChats = useSelector((state) => state.chat.AllChats);
   const [isLoading, setIsLoading] = useState(false);
   const data = useSelector((state) => state.chat.activeChatMessages);
   const div = useRef(null);
   const dispatch = useDispatch();
-  const [play] = useSound(notifySound);
+  const [actionError, setActionError] = useState('');
 
   useEffect(() => {
     const messageFn = (newMessageRecieved) => {
-      const isChatBarPresent = AllChats.find(
-        (val) => val._id === newMessageRecieved.chat._id
-      );
-      if (!isChatBarPresent) {
-        dispatch(addIncomingUserChatBar(newMessageRecieved.chat));
-        dispatch(
-          updateChatBar(newMessageRecieved.chat._id, newMessageRecieved.content)
-        );
-        return;
-      }
-
-      play();
-      if (isSet !== null && isSet._id !== newMessageRecieved.chat._id) {
-        dispatch(moveChatToTop(newMessageRecieved.chat._id));
-        dispatch(
-          updateChatBar(newMessageRecieved.chat._id, newMessageRecieved.content)
-        );
-      } else if (isSet !== null && isSet._id === newMessageRecieved.chat._id) {
+      if (isSet !== null && isSet._id === newMessageRecieved.chat._id) {
         dispatch(AddMessage(newMessageRecieved));
-        dispatch(moveChatToTop(newMessageRecieved.chat._id));
-        dispatch(
-          updateChatBar(newMessageRecieved.chat._id, newMessageRecieved.content)
-        );
-      } else if (isSet === null) {
-        dispatch(moveChatToTop(newMessageRecieved.chat._id));
-        dispatch(
-          updateChatBar(newMessageRecieved.chat._id, newMessageRecieved.content)
-        );
       }
     };
 
     socket.on("message recieved", messageFn);
+    const updateMessage = ({ messageId, ...changes }) => {
+      dispatch(InitializeChatMessages(
+        data.map((item) => item._id === messageId ? { ...item, ...changes } : item)
+      ));
+    };
+    socket.on("message updated", updateMessage);
     return () => {
       socket.off("message recieved", messageFn);
+      socket.off("message updated", updateMessage);
     };
-  }, [isSet, dispatch, AllChats]);
+  }, [isSet, dispatch, data]);
 
   useEffect(() => {
     if (isSet === null) return;
@@ -80,11 +55,18 @@ export default function ChatMessages() {
           },
         }
       );
-      const data = await response.json();
-      if (data.status === "success") {
-        dispatch(InitializeChatMessages(data.message));
+      try {
+        const data = await response.json();
+        if (response.ok && data.status === "success") {
+          dispatch(InitializeChatMessages(data.message));
+        } else {
+          setActionError(data.message || "Could not load messages.");
+        }
+      } catch (error) {
+        setActionError(error.message || "Could not load messages.");
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     };
     getData();
   }, [isSet, dispatch]);
@@ -130,6 +112,7 @@ export default function ChatMessages() {
       ref={div}
       className="w-[100%] h-[88%] px-[3%] overflow-y-scroll no-scrollbar py-[2%] box-border relative flex flex-col"
     >
+      {actionError && <p role="alert" className="rounded bg-red-100 p-2 text-red-800">{actionError}</p>}
       {isLoading && <CircularLoading></CircularLoading>}
       {!isLoading && data.length === 0 && <EmptyMessages></EmptyMessages>}
       {!isLoading && data.length > 0 && (
@@ -149,6 +132,24 @@ export default function ChatMessages() {
                   <SenderMessage
                     time={val.createdAt}
                     content={val.content}
+                    audioId={val.audio}
+                    replyTo={val.replyTo}
+                    isDeleted={val.isDeleted}
+                    id={val._id}
+                    onReply={() => onReply?.(val)}
+                    onDelete={async () => {
+                      try {
+                        const response = await fetch(`${process.env.REACT_APP_API_URL}/api/v1/message/${val._id}`, {
+                          method: 'DELETE',
+                          headers: { Authorization: `Bearer ${localStorage.getItem('jwt')}` }
+                        });
+                        const result = await response.json();
+                        if (!response.ok) throw new Error(result.message || 'Could not delete message.');
+                        dispatch(InitializeChatMessages(data.map((item) => item._id === val._id ? result.message : item)));
+                      } catch (error) {
+                        setActionError(error.message);
+                      }
+                    }}
                     key={index}
                   ></SenderMessage>
                 ) : (
@@ -160,6 +161,30 @@ export default function ChatMessages() {
                     index={index}
                     content={val.content}
                     time={val.createdAt}
+                    senderId={val.sender._id}
+                    audioId={val.audio}
+                    replyTo={val.replyTo}
+                    isDeleted={val.isDeleted}
+                    onReply={() => onReply?.(val)}
+                    onReport={async () => {
+                      const reason = window.prompt('Why are you reporting this message?');
+                      if (!reason?.trim()) return;
+                      try {
+                        const response = await fetch(`${process.env.REACT_APP_API_URL}/api/v1/message/${val._id}/report`, {
+                          method: 'POST',
+                          headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${localStorage.getItem('jwt')}`
+                          },
+                          body: JSON.stringify({ reason })
+                        });
+                        const result = await response.json();
+                        if (!response.ok) throw new Error(result.message || 'Could not report message.');
+                        setActionError('Report sent to the moderators.');
+                      } catch (error) {
+                        setActionError(error.message);
+                      }
+                    }}
                     key={index}
                   ></RecieverMessage>
                 )}

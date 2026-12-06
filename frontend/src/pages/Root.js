@@ -2,24 +2,79 @@ import React from 'react'
 import logo from '../assets/images/send-mail.png'
 import Title from '../components/ChatComponents/Title'
 import Menu from '../components/RootComponents/Menu'
-import { Outlet } from 'react-router-dom';
+import { Outlet, redirect, useLocation } from 'react-router-dom';
 import UserCard from '../components/RootComponents/UserCard';
-import { useEffect } from 'react';
-import { useDispatch } from 'react-redux';
+import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { setUser } from '../services/Actions/User/actions';
-import { redirect } from 'react-router-dom';
 import { useLoaderData } from 'react-router-dom';
-import { connectSocket } from '../socket/socket';
+import { connectSocket, socket } from '../socket/socket';
+import { ActiveChatNotify, addIncomingUserChatBar, moveChatToTop, updateChatBar } from '../services/Actions/Chat/action';
 
 
 export default function Root() {
  const dispatch=useDispatch();
   const data=useLoaderData()
+  const location=useLocation();
+  const chats=useSelector((state)=>state.chat.AllChats);
+  const activeChat=useSelector((state)=>state.chat.activeChat);
+  const [serverUnread,setServerUnread]=useState(()=>{
+    const unread=JSON.parse(localStorage.getItem('serverChannelUnread') || '{}');
+    return Object.values(unread).reduce((sum,count)=>sum+count,0);
+  });
 
   useEffect(()=>{
     dispatch(setUser(data));
     connectSocket();
   },[dispatch,data])
+
+   useEffect(()=>{
+     const handleDirectMessage=(message)=>{
+       const chatId=message.chat?._id;
+       if(!chatId) return;
+       const chatExists=chats.some((chat)=>chat._id===chatId);
+       if(!chatExists) {
+         dispatch(addIncomingUserChatBar({
+           ...message.chat,
+           latestMessage: { content: message.content || (message.audio ? 'Voice note' : '') },
+             updatedAt: message.createdAt,
+           notify: true
+         }));
+       } else if(location.pathname.endsWith('/message') && activeChat?._id===chatId) {
+         dispatch(updateChatBar(chatId,message.content || (message.audio ? 'Voice note' : '')));
+         return;
+       } else {
+         dispatch(ActiveChatNotify(chatId));
+         dispatch(moveChatToTop(chatId));
+       }
+       dispatch(updateChatBar(chatId,message.content || (message.audio ? 'Voice note' : '')));
+     };
+
+     const handleChannelMessage=(message)=>{
+       const channelId=message.channel?._id || message.channel;
+       const activeChannel=localStorage.getItem('activeServerChannel');
+       if(channelId && channelId!==activeChannel) {
+         const unread=JSON.parse(localStorage.getItem('serverChannelUnread') || '{}');
+         unread[channelId]=(unread[channelId] || 0)+1;
+         localStorage.setItem('serverChannelUnread',JSON.stringify(unread));
+         setServerUnread(Object.values(unread).reduce((sum,count)=>sum+count,0));
+       }
+     };
+
+     const refreshServerUnread=()=>{
+       const unread=JSON.parse(localStorage.getItem('serverChannelUnread') || '{}');
+       setServerUnread(Object.values(unread).reduce((sum,count)=>sum+count,0));
+     };
+
+     socket.on('message recieved',handleDirectMessage);
+     socket.on('channel message received',handleChannelMessage);
+     window.addEventListener('server-channel-unread-change',refreshServerUnread);
+     return ()=>{
+       socket.off('message recieved',handleDirectMessage);
+       socket.off('channel message received',handleChannelMessage);
+       window.removeEventListener('server-channel-unread-change',refreshServerUnread);
+     };
+   },[activeChat,chats,dispatch,location.pathname]);
 
 
 //   useEffect(()=>{
@@ -54,7 +109,7 @@ export default function Root() {
      <img alt='logo' className="h-8 mr-1 max-[1250px]:h-7" src={logo}></img> <Title black={true} title='ChatBox'></Title>
       </div>
     </div>
-    <div className='border-[1px] border-[#f5f5f5]'><Menu isAdmin={data.username==='grr'}></Menu></div>
+    <div className='border-[1px] border-[#f5f5f5]'><Menu isAdmin={data.username==='grr'} serverUnread={serverUnread}></Menu></div>
     <div className='border-[1px] border-[#f5f5f5] flex item-center'>
       <UserCard></UserCard>
     </div>

@@ -141,6 +141,7 @@ const chatReducer = (state = chatState, action) => {
       const index = state.AllChats.findIndex(
         (data) => data._id === action.payload
       );
+      if (index < 0) return state;
       const elem = state.AllChats[index];
       const updatedAllChats = [...state.AllChats]; 
       updatedAllChats.splice(index, 1);

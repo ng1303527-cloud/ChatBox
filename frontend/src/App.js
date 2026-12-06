@@ -15,6 +15,8 @@ import NotFoundPage from './pages/404Page';
 import Root,{loader as loadingAction} from './pages/Root';
 import Search from './pages/Search';
 import AdminPanel from './pages/AdminPanel';
+import Servers from './pages/Servers';
+import PublicProfile from './pages/PublicProfile';
 
 
 const router = createBrowserRouter([
@@ -61,6 +63,14 @@ const router = createBrowserRouter([
       {
         path:"admin",
         element:<AdminPanel></AdminPanel>
+      },
+      {
+        path:"servers",
+        element:<Servers></Servers>
+      },
+      {
+        path:"profile/:userId",
+        element:<PublicProfile></PublicProfile>
       }
     ]
 

@@ -1,6 +1,7 @@
 import React from 'react'
 import { Avatar } from '@mui/material'
 import { MotionAnimate } from 'react-motion-animate'
+import { Link } from 'react-router-dom'
 
 export default function User({values,accessChat}) {
     const accessChatHandler=()=>{
@@ -14,6 +15,13 @@ export default function User({values,accessChat}) {
         <div className='flex flex-col ml-2'>
             <div className='font-bold font-Roboto text-sm'>{values.name}</div>
             <div className="text-xs text-[#979797]">@{values.username || values.name}</div>
+            <Link
+              to={`/home/profile/${values._id}`}
+              onClick={(event) => event.stopPropagation()}
+              className="text-xs text-blue-700"
+            >
+              View profile
+            </Link>
         </div>
     </div>
     </MotionAnimate>

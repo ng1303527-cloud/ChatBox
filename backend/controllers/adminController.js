@@ -3,6 +3,7 @@ const User = require('../models/userModel');
 const Chat = require('../models/chatModel');
 const AppError = require('../utils/AppError');
 const catchAsync = require('../utils/catchAsync');
+const Report = require('../models/reportModel');
 
 const userFields = 'name username email pic isBanned permissions';
 
@@ -110,4 +111,28 @@ exports.updateChatMember = catchAsync(async (req, res, next) => {
     .select('chatName isGroupChat users bannedUsers mutedUsers')
     .populate('users', 'name username');
   res.status(200).json({ status: 'success', chat: updatedChat });
+});
+
+exports.listReports = catchAsync(async (req, res) => {
+  const reports = await Report.find({})
+    .populate('reporter', 'username name')
+    .populate({ path: 'message', populate: [{ path: 'sender', select: 'username name' }, { path: 'chat', select: 'chatName' }, { path: 'channel', select: 'name' }] })
+    .sort({ createdAt: -1 })
+    .limit(250);
+  res.status(200).json({ status: 'success', reports });
+});
+
+exports.updateReport = catchAsync(async (req, res, next) => {
+  const { status } = req.body;
+  if (!['reviewed', 'dismissed'].includes(status)) {
+    return next(new AppError('Choose reviewed or dismissed.', 400));
+  }
+  const report = await Report.findByIdAndUpdate(req.params.reportId, {
+    status,
+    reviewedBy: req.user._id
+  }, { new: true })
+    .populate('reporter', 'username name')
+    .populate('message');
+  if (!report) return next(new AppError('Report not found.', 404));
+  res.status(200).json({ status: 'success', report });
 });

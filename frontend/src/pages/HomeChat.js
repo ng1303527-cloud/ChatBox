@@ -18,6 +18,7 @@ import NoChats from "./util/NoChats";
 import { MotionAnimate } from "react-motion-animate";
 import { removeChat } from "../services/Actions/Chat/action";
 import { NullifyActiveChat } from "../services/Actions/Chat/action";
+import { InActivateNotify } from "../services/Actions/Chat/action";
 export default function HomeChat() {
   const state = useSelector((state) => state.chat.AllChats);
   const dispatch = useDispatch();
@@ -26,6 +27,7 @@ export default function HomeChat() {
   const [requestSent,setRequestSent]=useState(false);
   const [isEmpty,setIsEmpty]=useState(false)
   const [open, setOpen] = useState(false);
+  const [replyTo, setReplyTo] = useState(null);
   const handleOpen = () => setOpen(true);
   const handleClose = () => {
     setOpen(false);
@@ -82,7 +84,7 @@ export default function HomeChat() {
   }, [dispatch]);
 
   const selectChat = (data) => {
-    const isPresent = data.hasOwnProperty("notify");
+    dispatch(InActivateNotify(data._id));
     dispatch(SetActiveChat(data));
   };
 
@@ -122,8 +124,8 @@ export default function HomeChat() {
             {isEmpty===true&&state.length === 0 && <NoChats></NoChats>}
         </div>
       <div className="bg-[#F6F8FC] flex flex-col relative overflow-hidden">
-        <ChatMessages></ChatMessages>
-        <Type></Type>
+        <ChatMessages onReply={setReplyTo}></ChatMessages>
+        <Type replyTo={replyTo} onClearReply={() => setReplyTo(null)}></Type>
       </div>
     </div>
   );

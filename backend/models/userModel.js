@@ -26,6 +26,7 @@ const userSchema=new mongoose.Schema({
         canCreateChats: { type: Boolean, default: true },
         canUpdateProfile: { type: Boolean, default: true },
       },
+      blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
       gender:{
         type:String,
       }

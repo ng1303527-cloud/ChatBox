@@ -8,5 +8,7 @@ router.get('/users', adminController.listUsers);
 router.patch('/users/:userId', adminController.updateUser);
 router.get('/chats', adminController.listChats);
 router.patch('/chats/:chatId/users/:userId', adminController.updateChatMember);
+router.get('/reports', adminController.listReports);
+router.patch('/reports/:reportId', adminController.updateReport);
 
 module.exports = router;

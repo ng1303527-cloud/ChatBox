@@ -1,20 +1,19 @@
 import React from 'react'
-import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined';
 import { MotionAnimate } from 'react-motion-animate';
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined';
 import { NavLink } from 'react-router-dom';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
-import InsertChartOutlinedTwoToneIcon from '@mui/icons-material/InsertChartOutlinedTwoTone';
 import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import InfoIcon from '@mui/icons-material/Info';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
-const iconComponent=[<ForumOutlinedIcon/>,<SearchOutlinedIcon/>,<InfoIcon></InfoIcon>,<SettingsOutlinedIcon></SettingsOutlinedIcon>,<AdminPanelSettingsIcon/>]
-export default function Item({text,to,val}) {
+import DnsOutlinedIcon from '@mui/icons-material/DnsOutlined';
+const iconComponent=[<ForumOutlinedIcon/>,<SearchOutlinedIcon/>,<InfoIcon></InfoIcon>,<SettingsOutlinedIcon></SettingsOutlinedIcon>,<AdminPanelSettingsIcon/>,<DnsOutlinedIcon/>]
+export default function Item({text,to,val,badge=0}) {
   return (
     <MotionAnimate reset={true}>
     <NavLink to={to} style={(value)=>{return value.isActive?{backgroundColor:'#0147FF',color:'white'}:{}}} className='w-[80%] max-[1250px]:text-sm max-[1024px]:my-4 max-[1024px]:justify-center max-[1024px]:items-center max-[1024px]:py-[6%]  transition ease-in-out delay-250 flex flex-row px-[6%] py-[3%] rounded-lg my-[10%]'>
      {iconComponent[val]}
-      <div className=" max-[1024px]:hidden ml-[12%]">{text}</div>
+      <div className="ml-[12%] flex flex-1 items-center justify-between"><span className="max-[1024px]:hidden">{text}</span>{badge>0&&<span className="ml-2 rounded-full bg-red-600 px-2 text-xs text-white">{badge}</span>}</div>
     </NavLink>
     </MotionAnimate>
   )

@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import { getSender } from "../../helper/Reusable";
 import { socket } from "../../socket/socket";
 import groupLogo from '../../assets/images/group.png'
+import { Link } from 'react-router-dom'
 
 export default function ChatTitle({ openChatModel }) {
   const data = useSelector((state) => state.chat.activeChat);
@@ -46,12 +47,23 @@ export default function ChatTitle({ openChatModel }) {
   return (
     <div className="flex flex-row items-center px-[5%] box-border justify-between w-[100%]">
       <div className="flex flex-row items-center">
-        <Avatar
-          referrerPolicy="no-referrer"
-          alt="Group-pic"
-          sx={{ width: 48, height: 48 }}
-          src={isGroupChat?groupLogo:(user.pic.startsWith('user')?`${process.env.REACT_APP_API_URL}/${user.pic}`:user.pic)}
-        ></Avatar>
+        {isGroupChat ? (
+          <Avatar
+            referrerPolicy="no-referrer"
+            alt="Group-pic"
+            sx={{ width: 48, height: 48 }}
+            src={groupLogo}
+          />
+        ) : (
+          <Link to={`/home/profile/${user._id}`} aria-label={`View ${user.name}'s profile`}>
+            <Avatar
+              referrerPolicy="no-referrer"
+              alt={`${user.name}'s profile picture`}
+              sx={{ width: 48, height: 48 }}
+              src={user.pic?.startsWith('user') ? `${process.env.REACT_APP_API_URL}/${user.pic}` : user.pic}
+            />
+          </Link>
+        )}
         <div className="flex flex-col ml-3">
           <div className="text-xl font-Roboto font-semibold">{user.name}</div>
           {isTyping && (

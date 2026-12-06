@@ -36,6 +36,10 @@ module.exports=(err,req,res,next)=>{
     {
         error=HandleValidationError(err);
     }
+     if(err.code==='LIMIT_FILE_SIZE')
+     {
+         error=new AppError('Voice notes must be 10 MB or smaller.',413);
+     }
 
     if(!(error instanceof AppError))
     {

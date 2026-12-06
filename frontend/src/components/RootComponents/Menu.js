@@ -2,13 +2,14 @@
 import * as React from 'react';
 import Item from './Item';
 
-export default function Menu({ isAdmin = false }) {
+export default function Menu({ isAdmin = false, serverUnread = 0 }) {
 
   return (
     <div className='flex flex-col items-center'>
       <div className='w-[80%]'>
       <Item val={1} to='search' text='Search'></Item>
       <Item val={0} to='message' text='Messages'></Item>
+      <Item val={5} to='servers' text='Servers' badge={serverUnread}></Item>
       <Item val={3} to='settings' text='Settings'></Item>
       <Item val={2} to='dashboard' text='About'></Item>
       {isAdmin && <Item val={4} to='admin' text='Admin'></Item>}

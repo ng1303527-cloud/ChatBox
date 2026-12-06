@@ -13,8 +13,9 @@ import useTheme from "@mui/system/useTheme";
 import InsertEmoticonIcon from "@mui/icons-material/InsertEmoticon";
 import onMicSoundFile from "../../assets/sounds/onMic.mp3";
 import offMicSoundFile from "../../assets/sounds/offMic.mp3";
+import VoiceNoteRecorder from "./VoiceNoteRecorder";
 
-export default function Type() {
+export default function Type({ replyTo, onClearReply }) {
   const isSet = useSelector((state) => state.chat.activeChat);
   const AllChats = useSelector((state) => state.chat.AllChats);
   const [message, setMessage] = useState("");
@@ -106,6 +107,7 @@ export default function Type() {
       const bodyData = {
         chatId: isSet._id,
         content: message,
+        ...(replyTo?._id ? { replyTo: replyTo._id } : {}),
       };
       try {
         const response = await fetch(
@@ -127,11 +129,11 @@ export default function Type() {
         setMessage("");
         resetTranscript();
         dispatch(AddMessage(data.data));
+        onClearReply?.();
         dispatch(updateChatBar(isSet._id, data.data.content));
         if (AllChats[0]._id !== isSet._id) {
           dispatch(moveChatToTop(isSet._id));
         }
-        socket.emit("new message", data.data);
       } catch (error) {
         setSendError(error.message || "Could not send this message.");
       }
@@ -246,6 +248,23 @@ export default function Type() {
         </div>
       )}
       {sendError && <p role="alert" className="absolute -top-8 left-4 rounded bg-red-100 px-2 py-1 text-sm text-red-800">{sendError}</p>}
+      {replyTo && (
+        <div className="absolute -top-9 left-4 flex items-center gap-2 rounded bg-blue-50 px-2 py-1 text-xs">
+          <span>Replying to {replyTo.sender?.username || replyTo.sender?.name || 'message'}</span>
+          <button type="button" onClick={onClearReply} aria-label="Cancel reply">×</button>
+        </div>
+      )}
+      <div className="absolute left-[13%] z-10">
+        <VoiceNoteRecorder
+          chatId={isSet._id}
+          replyTo={replyTo}
+          onSent={(voiceMessage) => {
+            dispatch(AddMessage(voiceMessage));
+            dispatch(updateChatBar(isSet._id, 'Voice note'));
+            onClearReply?.();
+          }}
+        />
+      </div>
       <IconButton
         onClick={() => {
           setOpenPicker(!openPicker);

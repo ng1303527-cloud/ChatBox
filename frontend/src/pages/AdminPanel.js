@@ -11,6 +11,8 @@ export default function AdminPanel() {
   const sessionUser = useRouteLoaderData('authenticated');
   const [users, setUsers] = useState([]);
   const [chats, setChats] = useState([]);
+  const [reports, setReports] = useState([]);
+  const [memberSearch, setMemberSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -45,11 +47,12 @@ export default function AdminPanel() {
     }
 
     let active = true;
-    Promise.all([request('/users'), request('/chats')])
-      .then(([userData, chatData]) => {
+    Promise.all([request('/users'), request('/chats'), request('/reports')])
+      .then(([userData, chatData, reportData]) => {
         if (active) {
           setUsers(userData.users);
           setChats(chatData.chats);
+          setReports(reportData.reports);
           setError('');
         }
       })
@@ -95,6 +98,24 @@ export default function AdminPanel() {
     }
   }
 
+  async function updateReport(reportId, status) {
+    setError('');
+    try {
+      const { report } = await request(`/reports/${reportId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status })
+      });
+      setReports((current) => current.map((item) => item._id === reportId ? report : item));
+      setNotice(`Report marked ${status}.`);
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
+  const filteredUsers = users.filter((user) =>
+    `${user.username || ''} ${user.name || ''}`.toLowerCase().includes(memberSearch.toLowerCase())
+  );
+
   if (sessionUser?.username !== 'grr') {
     return <main className="w-[80vw] p-8"><h1 className="text-2xl font-bold">Admin access required</h1></main>;
   }
@@ -112,8 +133,18 @@ export default function AdminPanel() {
 
       <section className="mb-10">
         <h2 className="mb-3 text-xl font-semibold">Members</h2>
+        <label className="mb-4 block">
+          <span className="sr-only">Search members</span>
+          <input
+            type="search"
+            value={memberSearch}
+            onChange={(event) => setMemberSearch(event.target.value)}
+            placeholder="Search members by username or name"
+            className="w-full rounded border p-2"
+          />
+        </label>
         <div className="space-y-3">
-          {users.map((user) => (
+          {filteredUsers.map((user) => (
             <article key={user._id} className="rounded border border-gray-200 p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -144,7 +175,31 @@ export default function AdminPanel() {
               </div>
             </article>
           ))}
-          {users.length === 0 && <p>No members found.</p>}
+          {filteredUsers.length === 0 && <p>No matching members found.</p>}
+        </div>
+      </section>
+
+      <section className="mb-10">
+        <h2 className="mb-3 text-xl font-semibold">Message reports</h2>
+        <div className="space-y-3">
+          {reports.map((report) => (
+            <article key={report._id} className="rounded border border-gray-200 p-4">
+              <p><strong>From:</strong> {report.reporter?.username || 'Unknown'}</p>
+              <p><strong>Reason:</strong> {report.reason}</p>
+              <p><strong>Message:</strong> {report.message?.isDeleted ? 'Message deleted' : report.message?.content || 'Voice note / unavailable'}</p>
+              <p><strong>Author:</strong> {report.message?.sender?.username || 'Unknown'}</p>
+              <div className="mt-2 flex items-center gap-3">
+                <span>Status: {report.status}</span>
+                {report.status === 'open' && (
+                  <>
+                    <button type="button" className="rounded bg-blue-700 px-3 py-1 text-white" onClick={() => updateReport(report._id, 'reviewed')}>Mark reviewed</button>
+                    <button type="button" className="rounded border px-3 py-1" onClick={() => updateReport(report._id, 'dismissed')}>Dismiss</button>
+                  </>
+                )}
+              </div>
+            </article>
+          ))}
+          {reports.length === 0 && <p>No reports.</p>}
         </div>
       </section>
 

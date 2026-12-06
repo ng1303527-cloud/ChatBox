@@ -9,7 +9,8 @@ const getDatabaseUri = require('./database');
 const jwt = require('jsonwebtoken');
 const User = require('./models/userModel');
 const Chat = require('./models/chatModel');
-const Message = require('./models/messageModel');
+const Channel = require('./models/channelModel');
+const Server = require('./models/serverModel');
 
 mongoose.connect(getDatabaseUri(), {
 dbName: 'chatbox',
@@ -100,6 +101,22 @@ io.on('connection', (socket) => {
     }
   });
 
+  socket.on("join channel", async (channelId) => {
+    const [user, channel] = await Promise.all([
+      getActiveSocketUser(socket),
+      Channel.findById(channelId)
+    ]);
+    if (!user || !channel) return;
+    const server = await Server.findById(channel.server);
+    const membership = server?.members.find((entry) => String(entry.user) === socket.data.userId);
+    if (!membership && !server?.owner.equals(user._id)) return;
+    const role = membership?.role || 'owner';
+    const override = channel.overrides.find((item) => item.role === role);
+    if (server?.owner.equals(user._id) || override?.canRead !== false) {
+      socket.join(`channel:${channelId}`);
+    }
+  });
+
   socket.on("typing", async (room) => {
     const [user, chat] = await Promise.all([
       getActiveSocketUser(socket),
@@ -133,27 +150,4 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on("new message", async (messageData) => {
-    const user = await getActiveSocketUser(socket);
-    if (!user || user.permissions?.canSendMessages === false) return;
-
-    const message = await Message.findById(messageData?._id)
-      .populate('sender', 'name pic')
-      .populate('chat');
-    if (!message || String(message.sender?._id) !== socket.data.userId || !message.chat) return;
-
-    const chat = message.chat;
-    if (!chat.users.some((userId) => String(userId) === socket.data.userId) ||
-        chat.bannedUsers.some((userId) => String(userId) === socket.data.userId) ||
-        chat.mutedUsers.some((userId) => String(userId) === socket.data.userId)) return;
-
-    await User.populate(message, { path: 'chat.users', select: 'name pic email username' });
-    chat.users.forEach((member) => {
-      const memberId = String(member._id);
-      if (memberId !== socket.data.userId &&
-          !chat.bannedUsers.some((userId) => String(userId) === memberId)) {
-        io.to(memberId).emit('message recieved', message);
-      }
-    });
-  });
 });

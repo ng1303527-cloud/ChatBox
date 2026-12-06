@@ -36,12 +36,16 @@ test('shows moderation controls only to the configured admin account', async () 
     .mockResolvedValueOnce({
       ok: true,
       json: async () => ({ status: 'success', chats: [] })
+    })
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ status: 'success', reports: [] })
     });
 
   renderAdminPanel();
 
   expect(await screen.findByRole('heading', { name: 'Admin panel' })).toBeInTheDocument();
-  await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(3));
   expect(global.fetch).toHaveBeenCalledWith(
     'https://api.example.test/api/v1/admin/users',
     expect.objectContaining({
@@ -79,6 +83,7 @@ test('bans a member through the global moderation action', async () => {
   global.fetch = jest.fn()
     .mockResolvedValueOnce({ ok: true, json: async () => ({ status: 'success', users: [member] }) })
     .mockResolvedValueOnce({ ok: true, json: async () => ({ status: 'success', chats: [] }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ status: 'success', reports: [] }) })
     .mockResolvedValueOnce({
       ok: true,
       json: async () => ({ status: 'success', user: { ...member, isBanned: true } })

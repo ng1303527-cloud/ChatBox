@@ -17,9 +17,11 @@ export default function ChatBar({ data, select }) {
     user = getSender(data.users);
   }
 
-  const latestMessage = data.latestMessage ? data.latestMessage.content.slice(0, 35) : '';
+  const latestMessage = data.latestMessage
+    ? (data.latestMessage.content || (data.latestMessage.audio ? 'Voice note' : '')).slice(0, 35)
+    : '';
   let isExcedding = false;
-  if (data.latestMessage && data.latestMessage.content.length > 35)
+  if (data.latestMessage && (data.latestMessage.content || '').length > 35)
     isExcedding = true;
 
 

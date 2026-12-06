@@ -7,6 +7,10 @@ const messageSchema=new mongoose.Schema({
         trim:true
     },
     chat:{type:mongoose.Schema.Types.ObjectId,ref:'Chat'},
+    channel:{type:mongoose.Schema.Types.ObjectId,ref:'Channel'},
+    replyTo:{type:mongoose.Schema.Types.ObjectId,ref:'Message'},
+    audio:{type:mongoose.Schema.Types.ObjectId,ref:'AudioAsset'},
+    isDeleted:{type:Boolean,default:false},
     readBy:[{type:mongoose.Schema.Types.ObjectId,ref:'User'}]
 },{timestamps:true})
 
