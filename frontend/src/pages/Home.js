@@ -22,11 +22,13 @@ export default function Home() {
         return;
       }
 
+      const cookie=localStorage.getItem('jwt');
+      if (!cookie) return;
+
       controller = new AbortController();
       timeoutId = window.setTimeout(() => controller.abort(), 8000);
 
       try {
-        const cookie=localStorage.getItem('jwt');
         const response=await fetch(`${apiUrl}/api/v1/users/protect`,{
           method:'post',
           signal: controller.signal,
@@ -37,6 +39,11 @@ export default function Home() {
         });
 
         if (!response.ok) {
+          if (response.status === 400 || response.status === 401) {
+            localStorage.removeItem('jwt');
+            localStorage.removeItem('info');
+            return;
+          }
           throw new Error(`Session check failed with HTTP ${response.status}`);
         }
 
