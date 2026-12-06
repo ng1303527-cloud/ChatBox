@@ -21,7 +21,10 @@ export const AddUser= (user,users) => {
         body:JSON.stringify(info)
       })
       const data=await response.json();
-      
+      if (!response.ok || data.status === 'fail') {
+        throw new Error(data.message || 'Could not open this chat.');
+      }
+
       dispatch({
         type : 'ADD_USER',
         payload : {...data}

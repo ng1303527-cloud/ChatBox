@@ -128,26 +128,32 @@ export default function BasicModal({ handleClose, open }) {
     };
 
     const cookie = localStorage.getItem("jwt");
-    const response = await fetch(
-      `${process.env.REACT_APP_API_URL}/api/v1/chat/group`,
-      {
-        method: "post",
-        headers: {
-          "Content-type": "application/json",
-          Authorization: `Bearer ${cookie}`,
-        },
-        body: JSON.stringify(bodyData),
+    try {
+      const response = await fetch(
+        `${process.env.REACT_APP_API_URL}/api/v1/chat/group`,
+        {
+          method: "post",
+          headers: {
+            "Content-type": "application/json",
+            Authorization: `Bearer ${cookie}`,
+          },
+          body: JSON.stringify(bodyData),
+        }
+      );
+      const data = await response.json();
+      if (!response.ok || data.status !== "success") {
+        throw new Error(data.message || "Could not create the group.");
       }
-    );
-    const data = await response.json();
-    if (data.status === "success") {
       notify();
+      dispatch(AddGroup(data.fgroupChat));
+      setSearchResults([]);
+      setSelectedUsers([]);
+      handleClose();
+    } catch (error) {
+      notify("error", error.message);
+    } finally {
+      setIsCreatingGroup(false);
     }
-    dispatch(AddGroup(data.fgroupChat));
-    setSearchResults([]);
-    setSelectedUsers([]);
-    handleClose();
-    setIsCreatingGroup(false);
   };
 
   return (

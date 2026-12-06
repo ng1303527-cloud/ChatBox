@@ -44,8 +44,16 @@ exports.getAllUsers=catchAsync(async(req,res)=>{
 })
 
 exports.UpdateMe=catchAsync(async(req,res,next)=>{
-
     const username=typeof req.body.username==='string'?req.body.username.trim().toLowerCase():'';
+    if(username==='grr' && req.user.username!=='grr')
+    {
+      return next(new AppError('This username is reserved.',403))
+    }
+    if(req.user.username==='grr')
+    {
+      return next(new AppError('The administrator username cannot be changed.',403))
+    }
+
     if(!/^[a-z0-9_-]{3,30}$/.test(username))
     {
       return next(new AppError('Please provide a valid username',400))

@@ -9,6 +9,7 @@ const userRouter = require("./routes/userRouter");
 const chatRouter = require("./routes/chatRouter");
 const messageRouter = require("./routes/messageRouter");
 const downloadRouter = require("./routes/downloadRouter");
+const adminRouter = require("./routes/adminRouter");
 
 
 const allowedOrigins = ['http://localhost:3000','https://chat-box-samarthkadam.vercel.app'];
@@ -23,6 +24,7 @@ app.use("/api/v1/users", userRouter);
 app.use("/api/v1/chat", chatRouter);
 app.use("/api/v1/message", messageRouter);
 app.use("/api/v1/download", downloadRouter);
+app.use("/api/v1/admin", adminRouter);
 
 app.get("/health", (req, res) => {
   res.status(mongoose.connection.readyState === 1 ? 200 : 503).json({

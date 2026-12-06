@@ -180,8 +180,7 @@ After Render finishes deploying, the Pages workflow will rebuild the frontend wi
    - Set the following environment variables in the `config.env` file:
 
    ```
-     DBPASSWORD=<-yourmongodbpassword->
-     DB=<-yourmongodbconnectionuri->
+     DB=<-complete-mongodb-connection-uri->
      PORT=4000
      DOMAIN=127.0.0.1
      JWTEXPIRES=90d
@@ -190,6 +189,10 @@ After Render finishes deploying, the Pages workflow will rebuild the frontend wi
    ```
 
      The Render Blueprint runs `npm run migrate:username-auth` during deployment. For other hosting providers, run the migration once with the `DB` connection URI configured. Existing email accounts can still sign in using their email in the username field.
+
+### Admin moderation
+
+The existing account with username `grr` has the admin panel in the chat sidebar. The `grr` username is reserved and cannot be registered or renamed. The panel supports global account bans and restrictions on messaging, chat creation, and profile updates, plus chat-specific member bans and mutes. These actions are enforced by the backend, including message and Socket.IO delivery.
 
 5. Start Backend Server:
 

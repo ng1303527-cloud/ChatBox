@@ -7,7 +7,8 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import InsertChartOutlinedTwoToneIcon from '@mui/icons-material/InsertChartOutlinedTwoTone';
 import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import InfoIcon from '@mui/icons-material/Info';
-const iconComponent=[<ForumOutlinedIcon/>,<SearchOutlinedIcon/>,<InfoIcon></InfoIcon>,<SettingsOutlinedIcon></SettingsOutlinedIcon>]
+import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
+const iconComponent=[<ForumOutlinedIcon/>,<SearchOutlinedIcon/>,<InfoIcon></InfoIcon>,<SettingsOutlinedIcon></SettingsOutlinedIcon>,<AdminPanelSettingsIcon/>]
 export default function Item({text,to,val}) {
   return (
     <MotionAnimate reset={true}>

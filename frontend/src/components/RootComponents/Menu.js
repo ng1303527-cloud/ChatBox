@@ -2,7 +2,7 @@
 import * as React from 'react';
 import Item from './Item';
 
-export default function Menu() {
+export default function Menu({ isAdmin = false }) {
 
   return (
     <div className='flex flex-col items-center'>
@@ -11,6 +11,7 @@ export default function Menu() {
       <Item val={0} to='message' text='Messages'></Item>
       <Item val={3} to='settings' text='Settings'></Item>
       <Item val={2} to='dashboard' text='About'></Item>
+      {isAdmin && <Item val={4} to='admin' text='Admin'></Item>}
       </div>
     </div>
   );

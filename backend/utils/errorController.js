@@ -23,7 +23,7 @@ const HandleValidationError=(err)=>{
 
 module.exports=(err,req,res,next)=>{
 
-    let error;
+    let error=err;
     if(err.message==='TypeError')
     {
      error=HandleTypeError(err,req);
@@ -37,9 +37,10 @@ module.exports=(err,req,res,next)=>{
         error=HandleValidationError(err);
     }
 
-    if(error==undefined)
+    if(!(error instanceof AppError))
     {
-        res.status(400).json({
+        console.error('Unhandled API error:', err);
+        res.status(500).json({
             status:'fail',
             message:'Something went wrong'
         })

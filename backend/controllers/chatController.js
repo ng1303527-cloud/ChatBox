@@ -8,7 +8,6 @@ const { ObjectId } = require('mongodb');
 exports.acessChat=catchAsync(async(req,res,next)=>{
 
     const {userId}=req.body;
-
      const objectId=req.user._id;
      const stringId = objectId.toString();
     req.user._id=stringId;
@@ -35,9 +34,17 @@ exports.acessChat=catchAsync(async(req,res,next)=>{
 
     if(isChat.length>0)
     {
+        if(isChat[0].bannedUsers.some((bannedUser)=>bannedUser.equals(req.user._id)))
+        {
+            return next(new AppError('You are banned from this chat.',403))
+        }
         res.send(isChat[0]);
     }
     else{
+        if(req.user.permissions?.canCreateChats===false)
+        {
+            return next(new AppError('Your account is restricted from creating chats.',403))
+        }
         var chatData={
             chatName:"sender",
             isGroupChat:false,
@@ -62,7 +69,10 @@ exports.fetchChats=catchAsync(async(req,res,next)=>{
 
 
     try{
-        Chat.find({users:{$elemMatch:{$eq:req.user._id}}}).populate('users',"-password").populate('groupAdmin','-password').populate('latestMessage').sort({updatedAt:-1})
+        Chat.find({
+            users:{$elemMatch:{$eq:req.user._id}},
+            bannedUsers:{$ne:req.user._id}
+        }).populate('users',"-password").populate('groupAdmin','-password').populate('latestMessage').sort({updatedAt:-1})
         .then(async(data)=>{
             data=await User.populate(data,{
                 path:'latestMessage.sender',
@@ -82,6 +92,11 @@ exports.fetchChats=catchAsync(async(req,res,next)=>{
 })
 
 exports.createGroupChat=catchAsync(async(req,res,next)=>{
+
+    if(req.user.permissions?.canCreateChats===false)
+    {
+        return next(new AppError('Your account is restricted from creating chats.',403))
+    }
 
     if(!req.body.users||!req.body.name){
         return next(new AppError('Please Fill all the fields',400));

@@ -17,6 +17,15 @@ const userSchema=new mongoose.Schema({
         required: true,
         default: false,
       },
+      isBanned: {
+        type: Boolean,
+        default: false,
+      },
+      permissions: {
+        canSendMessages: { type: Boolean, default: true },
+        canCreateChats: { type: Boolean, default: true },
+        canUpdateProfile: { type: Boolean, default: true },
+      },
       gender:{
         type:String,
       }

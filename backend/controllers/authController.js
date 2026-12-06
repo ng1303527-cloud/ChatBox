@@ -17,6 +17,11 @@ const signToken=(id)=>{
 exports.signup=catchAsync(async(req,res,next)=>{
     const username=typeof req.body.username==='string'?req.body.username.trim().toLowerCase():'';
     const password=req.body.password;
+    if(username==='grr')
+    {
+        return next(new AppError('This username is reserved.',403))
+    }
+
     if(
         !/^[a-z0-9_-]{3,30}$/.test(username)||
         typeof password!=='string'||
@@ -65,6 +70,10 @@ exports.login=catchAsync(async (req,res,next)=>{
     {
         return next( new AppError('Incorrect username or password',400))
     }
+    if(user.isBanned && user.username!=='grr')
+    {
+        return next(new AppError('This account has been banned.',403))
+    }
     const token=signToken(user._id);
     res.status(200).json({
         status:'success',
@@ -96,16 +105,45 @@ exports.protect=catchAsync(async(req,res,next)=>{
     {
         return next(new AppError('The user belonging to token no longer exist',401));
     }
+    if(freshUser.isBanned && freshUser.username!=='grr')
+    {
+        return next(new AppError('This account has been banned.',403))
+    }
     req.user=freshUser;
    next();
 })
+
+exports.adminOnly=(req,res,next)=>{
+    if(req.user?.username!=='grr')
+    {
+        return next(new AppError('Administrator access required.',403))
+    }
+    next()
+}
+
+exports.requirePermission=(permission,message)=>{
+    return (req,res,next)=>{
+        if(req.user?.permissions?.[permission]===false)
+        {
+            return next(new AppError(message,403))
+        }
+        next()
+    }
+}
 
 
 exports.send=catchAsync(async(req,res,next)=>{
 
     res.status(200).json({
         status:'success',
-        user:req.user
+        user:{
+            _id:req.user._id,
+            username:req.user.username,
+            name:req.user.name,
+            email:req.user.email,
+            pic:req.user.pic,
+            isAdmin:req.user.username==='grr'
+        }
     })
 })
 

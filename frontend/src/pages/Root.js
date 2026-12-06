@@ -9,6 +9,7 @@ import { useDispatch } from 'react-redux';
 import { setUser } from '../services/Actions/User/actions';
 import { redirect } from 'react-router-dom';
 import { useLoaderData } from 'react-router-dom';
+import { connectSocket } from '../socket/socket';
 
 
 export default function Root() {
@@ -17,6 +18,7 @@ export default function Root() {
 
   useEffect(()=>{
     dispatch(setUser(data));
+    connectSocket();
   },[dispatch,data])
 
 
@@ -52,7 +54,7 @@ export default function Root() {
      <img alt='logo' className="h-8 mr-1 max-[1250px]:h-7" src={logo}></img> <Title black={true} title='ChatBox'></Title>
       </div>
     </div>
-    <div className='border-[1px] border-[#f5f5f5]'><Menu></Menu></div>
+    <div className='border-[1px] border-[#f5f5f5]'><Menu isAdmin={data.username==='grr'}></Menu></div>
     <div className='border-[1px] border-[#f5f5f5] flex item-center'>
       <UserCard></UserCard>
     </div>

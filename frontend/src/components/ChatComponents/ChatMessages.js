@@ -27,11 +27,6 @@ export default function ChatMessages() {
   const [play] = useSound(notifySound);
 
   useEffect(() => {
-    const loggedUser = JSON.parse(localStorage.getItem("info"));
-    socket.emit("setup", loggedUser);
-  }, []);
-
-  useEffect(() => {
     const messageFn = (newMessageRecieved) => {
       const isChatBarPresent = AllChats.find(
         (val) => val._id === newMessageRecieved.chat._id

@@ -14,6 +14,7 @@ import NotFoundPage from './pages/404Page';
 
 import Root,{loader as loadingAction} from './pages/Root';
 import Search from './pages/Search';
+import AdminPanel from './pages/AdminPanel';
 
 
 const router = createBrowserRouter([
@@ -37,6 +38,7 @@ const router = createBrowserRouter([
   },
   {
     path:'home',
+    id:'authenticated',
     element:<Root></Root>,
     loader:loadingAction,
     children:[
@@ -55,6 +57,10 @@ const router = createBrowserRouter([
       {
         path:"search",
         element:<Search></Search>
+      },
+      {
+        path:"admin",
+        element:<AdminPanel></AdminPanel>
       }
     ]
 

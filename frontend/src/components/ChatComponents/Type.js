@@ -18,6 +18,7 @@ export default function Type() {
   const isSet = useSelector((state) => state.chat.activeChat);
   const AllChats = useSelector((state) => state.chat.AllChats);
   const [message, setMessage] = useState("");
+  const [sendError, setSendError] = useState("");
   const [socketConnected, setSocketConnected] = useState(false);
   const dispatch = useDispatch();
   const [typing, setTyping] = useState(false);
@@ -49,6 +50,7 @@ export default function Type() {
 
   const messageHandler = (e) => {
     setMessage(e.target.value);
+    setSendError("");
 
     if (!socketConnected) return;
 
@@ -73,12 +75,13 @@ export default function Type() {
   useEffect(() => {
     if (isSet === null) return;
 
-    const loggedUser = JSON.parse(localStorage.getItem("info"));
-    socket.emit("setup", loggedUser);
-    socket.on("connected", () => {
+    const handleConnected = () => {
       setSocketConnected(true);
-    });
+    };
+    socket.on("connected", handleConnected);
+    socket.emit("setup");
     socket.emit("join chat", isSet._id);
+    return () => socket.off("connected", handleConnected);
   }, [isSet]);
 
   useEffect(() => {
@@ -104,26 +107,34 @@ export default function Type() {
         chatId: isSet._id,
         content: message,
       };
-      setMessage("");
-      resetTranscript();
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/api/v1/message`,
-        {
-          method: "post",
-          headers: {
-            "Content-type": "application/json",
-            Authorization: `Bearer ${cookie}`,
-          },
-          body: JSON.stringify(bodyData),
+      try {
+        const response = await fetch(
+          `${process.env.REACT_APP_API_URL}/api/v1/message`,
+          {
+            method: "post",
+            headers: {
+              "Content-type": "application/json",
+              Authorization: `Bearer ${cookie}`,
+            },
+            body: JSON.stringify(bodyData),
+          }
+        );
+        const data = await response.json();
+        if (!response.ok || data.status !== "success") {
+          setSendError(data.message || "Could not send this message.");
+          return;
         }
-      );
-      const data = await response.json();
-      dispatch(AddMessage(data.data));
-      dispatch(updateChatBar(isSet._id, data.data.content));
-      if (AllChats[0]._id !== isSet._id) {
-        dispatch(moveChatToTop(isSet._id));
+        setMessage("");
+        resetTranscript();
+        dispatch(AddMessage(data.data));
+        dispatch(updateChatBar(isSet._id, data.data.content));
+        if (AllChats[0]._id !== isSet._id) {
+          dispatch(moveChatToTop(isSet._id));
+        }
+        socket.emit("new message", data.data);
+      } catch (error) {
+        setSendError(error.message || "Could not send this message.");
       }
-      socket.emit("new message", data.data);
     }
   };
 
@@ -234,6 +245,7 @@ export default function Type() {
           ></CancelIcon>
         </div>
       )}
+      {sendError && <p role="alert" className="absolute -top-8 left-4 rounded bg-red-100 px-2 py-1 text-sm text-red-800">{sendError}</p>}
       <IconButton
         onClick={() => {
           setOpenPicker(!openPicker);

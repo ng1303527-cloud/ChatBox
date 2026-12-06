@@ -70,13 +70,20 @@ export default function Search() {
 
   }
 
-    const accessChatHandler=(values)=>{
-
-      dispatch(AddUser(values,state))
-      notify(values.name);
-      setTimeout(()=>{
-        navigate('/home/message',{replace:true})
-      },2000)
+    const accessChatHandler=async(values)=>{
+      try {
+        await dispatch(AddUser(values,state));
+        notify(values.name);
+        setTimeout(()=>{
+          navigate('/home/message',{replace:true})
+        },2000)
+      } catch (error) {
+        toast.error(error.message || 'Could not open this chat.', {
+          position: "top-center",
+          autoClose: 3000,
+          theme: "colored",
+        });
+      }
     }
 
   return (
